@@ -16,7 +16,10 @@ from tools.market import ASSET_CLASS, NAMES, TICKERS, TRADING_DAYS, load_prices,
 from tools.optimizer import PROFILES, OptResult, RebalancePlan, build_constraints, estimate_inputs, mean_variance, rebalance
 from tools.risk import port_vol
 
+import json
+
 from . import analytics, gateway
+from .shield import Veil
 from .compliance import Check, check_allocation, class_weights
 from .explainer import explain
 from .whatif import WhatIf
@@ -155,12 +158,23 @@ def run(persona_id: str, profile: str | None = None, whatif: WhatIf | None = Non
     allowed_codes = {t.split(".")[0] for t in TICKERS} | {
         str(h).split()[0] for h in snap.holdings["id"] if str(h)[:1].isdigit()}
     target = "cloud" if mode == "hybrid" else "local"
-    facts_out = gateway.sanitize_facts(facts)
-    text, src, tchecks, etrace = explain(facts_out, allowed_codes, use_llm=use_llm, target=target)
-    _step(trace, "隱私閘道 + Explainer + 文字合規", t0, mode=mode, source=src,
+    veil = Veil()                                   # 每次健檢一把新的 session key
+    facts_out = veil.facts(facts, snap)             # 姓名→替身、金額→<AMT_n>、持股→<F_n>/<S_n>＋特徵
+    leaks = veil.hard_check(json.dumps(facts_out, ensure_ascii=False))
+    if leaks:                                       # 硬性檢查沒過：禁止上雲，改走地端
+        target = "local"
+    veiled_text, src, tchecks, etrace = explain(facts_out, allowed_codes, use_llm=use_llm, target=target)
+    text, leftover = veil.reveal(veiled_text)       # 回到本機才換回原值
+    if leftover:                                    # 雲端改壞標記 → 用地端模板
+        from .explainer import template
+        veiled_text = template(facts_out)
+        text, leftover = veil.reveal(veiled_text)
+        src = "template"
+    _step(trace, "可逆假名化 + Explainer + 文字合規 + 還原", t0, mode=mode, source=src, session=veil.sid,
+          tokens=len(veil.vault), hard_check_leaks=leaks, leftover_tokens=leftover,
           checks=[(c.id, c.status, c.detail) for c in tchecks], **etrace)
 
     plan = Plan(persona_id, profile, snap, whatif, opt, current_w, target_w, goal_reserve, plan_r, m, stress,
                 proj, facts, text, src, checks + tchecks, trace)
-    plan.facts_out, plan.mode = facts_out, mode
+    plan.facts_out, plan.mode, plan.veil, plan.veiled_text, plan.leaks = facts_out, mode, veil, veiled_text, leaks
     return plan

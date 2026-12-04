@@ -105,6 +105,9 @@ td.mono{font-family:var(--mono)}
 .ok{color:var(--green);font-weight:600}.bad{color:var(--red);font-weight:600}
 .pill{display:inline-block;font-size:11px;border-radius:999px;padding:1px 8px;background:#eef2f5;color:var(--muted)}
 .err{color:var(--red);font-size:13px}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}.vs pre{white-space:pre-wrap;max-height:260px}
+.vh{font-size:12px;font-weight:600;margin-bottom:4px}mark{background:#ede4ff;color:#5b21b6;border-radius:3px;padding:0 2px}
+@media (max-width:720px){.vs{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -146,26 +149,30 @@ td.mono{font-family:var(--mono)}
 
   <section class="panel">
     <h2>資料流：什麼留在地端、什麼送上雲</h2>
-    <p class="lead">所有數字在地端由確定性程式算完；雲端模型只拿到去識別化的百分比，負責把結果寫成白話。</p>
+    <p class="lead">三明治模式：地端算完所有數字 → 換成替身與標記才上雲 → 雲端只寫白話 → 回到本機才換回原值。雲端看不到你是誰、有多少錢、持有哪一檔。</p>
     <div class="lanes">
       <div class="lane local"><h4>① 地端（銀行／裝置內）</h4><div class="sub">確定性計算，不需要模型</div><div class="steps" id="steps"></div>
         <div class="kv" style="margin-top:8px">耗時 <b id="ms">—</b> ms</div>
         <div class="kv">留在地端：<span id="keep"></span></div></div>
       <div class="arrow">→</div>
-      <div class="lane gate"><h4>② 隱私閘道</h4><div class="sub">上雲前的最後一道關卡</div>
-        <div class="kv">姓名 → 代號</div><div class="kv">金額 → 取整到萬元</div><div class="kv">身分證／手機／帳號 → 遮罩</div><div class="kv">個股名稱 → [個股]</div><div class="kv">外送紀錄 → hash chain</div></div>
+      <div class="lane gate"><h4>② 可逆假名化閘道</h4><div class="sub">替換 → 硬性檢查 → 送出 → 還原</div>
+        <div class="kv">姓名 → 擬真替身（每次換金鑰）</div><div class="kv">金額 → &lt;AMT&gt; 標記，只送比例</div><div class="kv">持股 → &lt;F&gt;/&lt;S&gt; ＋ 特徵描述</div><div class="kv">年齡 → 10 歲區間</div><div class="kv">密碼／OTP／金鑰 → 直接擋下</div><div class="kv">原值殘留 → 字串比對為 0 才放行</div></div>
       <div class="arrow">→</div>
       <div class="lane cloud" id="cloudLane"><h4>③ 雲端語言模型</h4><div class="sub">只做語言工作</div>
         <div class="kv">白話解釋</div><div class="kv">看不懂的句子 → 抽參數</div>
-        <div class="kv">回傳後再過合規檢查</div><div class="kv" id="cloudProv"></div></div>
+        <div class="kv">回傳後過合規檢查 → 本機還原</div><div class="kv" id="cloudProv"></div></div>
     </div>
     <div class="stats">
       <div class="stat"><div class="n" id="sSteps">—</div><div class="l">地端計算步驟</div></div>
       <div class="stat"><div class="n" id="sBytes">—</div><div class="l">送上雲的位元組</div></div>
-      <div class="stat"><div class="n">0</div><div class="l">外送的個資欄位</div></div>
+      <div class="stat"><div class="n" id="sLeak">—</div><div class="l">原值殘留（硬性檢查）</div></div>
       <div class="stat"><div class="n" id="sChecks">—</div><div class="l">合規檢查通過</div></div>
     </div>
-    <details open><summary>這一次送上雲端的完整內容</summary><pre id="payload"></pre></details>
+    <details open><summary>雲端看到的 vs. 你看到的 <span class="pill ok" id="sid"></span></summary>
+      <div class="vs"><div><div class="vh" id="vhCloud">☁️ 雲端寫的（替身與標記）</div><pre id="veiled"></pre></div><div><div class="vh">📱 回到本機還原後</div><pre id="restored"></pre></div></div>
+      <table><thead><tr><th>標記／替身</th><th>本機原值</th><th>送出的特徵</th></tr></thead><tbody id="vault"></tbody></table>
+      <p style="font-size:12px;color:var(--muted)">對照表與 session 金鑰只在本機記憶體，不寫檔、不外送；每次健檢換一把金鑰，同一個人每次得到不同替身，雲端無法跨次串聯。</p></details>
+    <details><summary>這一次送上雲端的完整內容</summary><pre id="payload"></pre></details>
     <details><summary>合規檢查結果</summary><table><tbody id="checks"></tbody></table></details>
     <details><summary>外送紀錄（hash chain） <span class="pill" id="logOk"></span></summary>
       <table><thead><tr><th>時間</th><th>任務</th><th>位元組</th><th>遮罩</th><th>內容雜湊</th></tr></thead><tbody id="log"></tbody></table>
@@ -214,7 +221,7 @@ function render(d){
   $("#explain").textContent = d.explanation.text;
   const srcTxt = d.explanation.source === "llm" ? (d.flow.mode === "hybrid" ? "由雲端模型撰寫，已通過合規檢查" : "由地端模型撰寫，已通過合規檢查") : "由確定性模板產生（未設定或未使用模型）";
   $("#src").textContent = srcTxt;
-  $("#understood").textContent = d.whatif ? `系統理解：${d.whatif.understood}（${d.whatif.parser === "llm" ? "模型解析" : "地端規則解析"}）` : "";
+  $("#understood").textContent = d.whatif && d.whatif.blocked ? `偵測到${d.whatif.blocked.join("、")}，已在本機擋下，不會送出。請不要在這裡輸入密碼或驗證碼。` : d.whatif ? `系統理解：${d.whatif.understood}（${d.whatif.parser === "llm" ? "模型解析" : "地端規則解析"}）` : "";
   $("#disc").textContent = `此建議由 AI 輔助產生。${d.disclaimer} 你也可以選擇不使用 AI 建議，改由理專服務。`;
   // flow panel
   const f = d.flow;
@@ -229,6 +236,14 @@ function render(d){
   const passed = d.compliance.filter(x => x.status !== "fail").length;
   $("#sChecks").textContent = `${passed}/${d.compliance.length}`;
   $("#payload").textContent = f.mode === "hybrid" ? (f.would_send + (f.cloud_ready ? "" : "\n\n（目前未設定雲端 API key：這是「會送出」的內容，實際改用模板）")) : "全地端模式：沒有任何資料離開地端。";
+  const v = f.veil, hl = t => { let h = esc(t).replace(/&lt;(AMT|F|S)_\d+&gt;/g, m => `<mark>${m}</mark>`);
+    v.vault.filter(x => !x.token.startsWith("<")).forEach(x => { h = h.split(esc(x.token)).join(`<mark>${esc(x.token)}</mark>`); }); return h; };
+  $("#sid").textContent = `session ${v.session}`;
+  $("#vhCloud").textContent = f.cloud_ready ? "☁️ 雲端寫的（替身與標記）" : "☁️ 雲端版本（未設定金鑰，以模板模擬雲端回覆）";
+  $("#veiled").innerHTML = f.mode === "hybrid" ? hl(v.veiled_text) : "全地端模式：沒有送出任何內容。";
+  $("#restored").textContent = v.restored_text;
+  $("#vault").innerHTML = v.vault.map(x => `<tr><td class="mono">${esc(x.token)}</td><td>${esc(x.real)}</td><td>${esc(x.feature)}</td></tr>`).join("");
+  $("#sLeak").textContent = `${v.leaks.length}/${v.secrets_checked}`;
   $("#checks").innerHTML = d.compliance.map(x => `<tr><td>${x.status === "pass" ? "✅" : x.status === "warn" ? "⚠️" : "❌"}</td><td>${esc(x.id)} ${esc(x.name)}</td><td>${esc(x.detail)}</td></tr>`).join("");
   $("#logOk").textContent = f.log_ok ? `驗證通過 · ${f.log_n} 筆` : "驗證失敗";
   $("#logOk").className = "pill " + (f.log_ok ? "ok" : "bad");

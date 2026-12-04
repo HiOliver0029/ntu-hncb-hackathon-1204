@@ -30,7 +30,7 @@ from copilot.whatif import EXAMPLES, parse  # noqa: E402
 from tools.data_source import MockSource  # noqa: E402
 
 SRC = MockSource()
-LOCAL_STEPS = ["彙整帳戶", "風險屬性", "情境解析", "最佳化", "壓力測試", "合規檢查", "健檢評分", "去識別化"]
+LOCAL_STEPS = ["彙整帳戶", "風險屬性", "情境解析", "最佳化", "壓力測試", "合規檢查", "健檢評分", "可逆假名化", "硬性檢查", "本機還原"]
 
 
 def build(pid: str, q: str, mode: str) -> dict:
@@ -51,7 +51,8 @@ def build(pid: str, q: str, mode: str) -> dict:
         "disclaimer": DISCLAIMER,
         "compliance": [{"id": c.id, "name": c.name, "status": c.status, "detail": c.detail} for c in plan.checks],
         "whatif": None if not q else {"input": q, "understood": w.summary() if w else "看不懂這個情境",
-                                      "parser": wtrace.get("parser"), "sent": wtrace.get("sent")},
+                                      "parser": wtrace.get("parser"), "sent": wtrace.get("sent"),
+                                      "blocked": wtrace.get("blocked")},
         "flow": {
             "mode": mode,
             "local_steps": LOCAL_STEPS,
@@ -60,7 +61,10 @@ def build(pid: str, q: str, mode: str) -> dict:
             "local_model": llm.describe("local"), "local_ready": llm.available("local"),
             "would_send": payload if mode == "hybrid" else "",
             "would_send_bytes": len((EXPLAIN_SYSTEM + payload).encode()) if mode == "hybrid" else 0,
-            "local_only_fields": ["姓名", "帳戶機構", "持股明細", "精確金額", "交易紀錄"],
+            "local_only_fields": ["真實姓名", "帳戶機構", "精確金額", "個股名稱", "替身對照表", "session 金鑰"],
+            "veil": {"session": plan.veil.sid, "vault": plan.veil.public_vault(),
+                     "veiled_text": plan.veiled_text, "restored_text": plan.explanation,
+                     "secrets_checked": len(plan.veil.secrets), "leaks": plan.leaks},
             "egress_tail": gateway.tail(5), "log_ok": ok, "log_n": n,
         },
     }

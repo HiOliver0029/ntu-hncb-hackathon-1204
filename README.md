@@ -22,7 +22,7 @@ python api.py      # 只用標準函式庫起伺服器 → http://localhost:8000
 | 層 | 做什麼 | 為什麼放這裡 |
 |---|---|---|
 | ① 地端（確定性程式） | 帳戶彙整、最佳化、壓力測試、合規、健檢評分、to-do 排序 | 數字必須可重現、可稽核，不能交給模型 |
-| ② 隱私閘道 `copilot/gateway.py` | 姓名→代號、金額取整到萬、遮罩身分證/手機/帳號/Email、個股→[個股]、外送寫入 hash chain | 個資不出地端；外送可事後稽核、竄改可偵測 |
+| ② 可逆假名化閘道 `copilot/shield.py`、`gateway.py` | 姓名→擬真替身（HMAC，每次健檢換 session key）、金額→`<AMT_n>`（只送比例）、持股→`<F_n>`/`<S_n>`＋特徵、年齡→區間；密碼/OTP/金鑰直接擋下；送出前字串比對原值殘留必須為 0；回覆回本機才用 vault 還原（含「林小姐」等衍生稱呼），標記被改壞就改用模板；外送寫入 hash chain | 雲端不知道你是誰、有多少錢、持有哪一檔，也無法跨次串聯；外送可稽核 |
 | ③ 雲端語言模型 | 把結果寫成白話；地端規則看不懂的句子才抽參數 | 只做語言工作，輸出再過合規檢查，不過就重寫或改用模板 |
 
 - **全地端模式**：畫面右上角切換，0 位元組外送；設定 `OLLAMA_MODEL` 可用地端模型寫說明，沒設定就用模板。
@@ -35,7 +35,7 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env          # 選用：填入 LLM API key；不填也能跑
 streamlit run app.py
-python -m pytest -q tests     # 62 個測試
+python -m pytest -q tests     # 66 個測試
 ```
 
 ## 架構

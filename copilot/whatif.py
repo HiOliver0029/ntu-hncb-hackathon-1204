@@ -10,6 +10,7 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field, ValidationError
 
 from . import gateway, llm
+from .shield import block_secrets
 
 Kind = Literal["goal", "profile", "stress", "contribution", "unknown"]
 
@@ -100,6 +101,10 @@ def parse_rules(text: str) -> WhatIf:
 def parse(text: str, use_llm: bool = True, target: str = "cloud") -> tuple[WhatIf, dict]:
     """地端優先：先用規則式解析；看不懂才把「遮罩後」的句子送模型抽參數，結果再經 pydantic 驗證。"""
     trace: dict = {"input_len": len(text)}
+    blocked = block_secrets(text)
+    if blocked:  # 密碼／OTP／金鑰：不替換、不解析、不送出
+        trace.update({"blocked": blocked, "parser": "blocked"})
+        return WhatIf(kind="unknown", label="（已在本機擋下）"), trace
     text, hits = gateway.redact_text(text)  # 地端先遮罩個資，規則式與模型都只看遮罩後的句子
     if hits:
         trace["local_redactions"] = hits
