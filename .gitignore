@@ -1,0 +1,46 @@
+# ===== 機密 / 憑證（絕對不要 commit）=====
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.aws/
+credentials
+credentials.json
+secrets.json
+.streamlit/secrets.toml
+
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# ===== 虛擬環境 =====
+.venv/
+venv/
+env/
+
+# ===== 資料快取（可重新抓取）=====
+data/cache/
+*.parquet
+prices*.csv
+
+# ===== 編輯器 / 系統 =====
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# ===== 其他 =====
+*.log
+*.mp4
+*.mov
