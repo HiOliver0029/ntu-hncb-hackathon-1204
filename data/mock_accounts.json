@@ -1,5 +1,5 @@
 {
-  "_note": "虛構 persona，僅供 demo 與測試。proxy = 對應到資產池的代理標的；locked = 不可交易（保單等），只納入總覽不納入再平衡。",
+  "_note": "虛構 persona，僅供 demo 與測試。proxy = 對應到資產池的代理標的；locked = 不可交易（保單等），只納入總覽不納入再平衡。 phone、national_id、account_no 為虛構的範例值，用來示範結構化個資的格式保留加密。",
   "personas": {
     "xiaoming": {
       "name": "小明",
@@ -17,7 +17,8 @@
               "value": 120000,
               "proxy": "CASH"
             }
-          ]
+          ],
+          "account_no": "137-311-8654321"
         },
         {
           "institution": "B銀行",
@@ -28,7 +29,8 @@
               "value": 60000,
               "proxy": "CASH"
             }
-          ]
+          ],
+          "account_no": "174-522-7308642"
         },
         {
           "institution": "C證券",
@@ -50,7 +52,8 @@
               "value": 180000,
               "proxy": "00662.TW"
             }
-          ]
+          ],
+          "account_no": "211-733-5962963"
         },
         {
           "institution": "A銀行",
@@ -61,10 +64,12 @@
               "value": 90000,
               "proxy": "00662.TW"
             }
-          ]
+          ],
+          "account_no": "248-944-4617284"
         }
       ],
-      "monthly_invest": 5000
+      "phone": "0912-345-678",
+      "national_id": "A123456789"
     },
     "auntie_wang": {
       "name": "王阿姨",
@@ -82,7 +87,8 @@
               "value": 2400000,
               "proxy": "CASH"
             }
-          ]
+          ],
+          "account_no": "285-255-3271605"
         },
         {
           "institution": "D銀行",
@@ -93,7 +99,8 @@
               "value": 300000,
               "proxy": "CASH"
             }
-          ]
+          ],
+          "account_no": "322-466-1925926"
         },
         {
           "institution": "C證券",
@@ -104,7 +111,8 @@
               "value": 400000,
               "proxy": "00878.TW"
             }
-          ]
+          ],
+          "account_no": "359-677-9580247"
         },
         {
           "institution": "E壽險",
@@ -116,10 +124,12 @@
               "proxy": "00720B.TWO",
               "locked": true
             }
-          ]
+          ],
+          "account_no": "396-888-8234568"
         }
       ],
-      "monthly_invest": 0
+      "phone": "0922-000-111",
+      "national_id": "F223456781"
     },
     "student_chen": {
       "name": "陳同學",
@@ -137,7 +147,8 @@
               "value": 40000,
               "proxy": "CASH"
             }
-          ]
+          ],
+          "account_no": "433-199-6888889"
         },
         {
           "institution": "F證券",
@@ -153,10 +164,12 @@
               "value": 30000,
               "proxy": "0050.TW"
             }
-          ]
+          ],
+          "account_no": "470-410-5543210"
         }
       ],
-      "monthly_invest": 0
+      "phone": "0933-111-222",
+      "national_id": "B134567892"
     }
   }
 }

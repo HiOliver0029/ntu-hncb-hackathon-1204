@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>資產健檢 Demo｜金融隱私層</title>
+<style>
+  /* 配色參考華南銀行官網：深紅按鈕、亮紅標誌、暖灰底、白卡片、黑字。要換色只改這幾個變數 */
+  :root { --brand:#a61b29; --bright:#e5352b; --brand-soft:#f7e4e5;
+          --ink:#1e1e1e; --mute:#6c6864; --line:#dedad5; --bg:#efedea; --card:#fff;
+          --c-cash:#cfcbc6; --c-equity:#a61b29; --c-bond:#6c6864; --c-gold:#1e1e1e; }
+  * { box-sizing:border-box; }
+  html, body { height:100%; }
+  body { margin:0; font-family:-apple-system,"PingFang TC","Noto Sans CJK TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+         color:var(--ink); background:var(--bg); font-size:15px; line-height:1.55; display:flex; flex-direction:column; }
+  header { background:var(--card); border-bottom:3px solid var(--brand); padding:10px 26px; display:flex; align-items:center; gap:14px; }
+  header h1 { margin:0; font-size:20px; font-weight:700; color:var(--brand); letter-spacing:.03em; }
+  header .tag { font-size:11.5px; border:1px solid var(--brand); color:var(--brand); border-radius:99px; padding:1px 10px; }
+  .sp { flex:1; }
+  header label { font-size:12px; color:var(--mute); display:flex; align-items:center; gap:6px; }
+  select { font:inherit; font-size:13px; padding:4px 8px; border:1px solid var(--line); border-radius:99px; background:#fff; color:var(--ink); }
+  .btn { font:inherit; font-weight:600; border-radius:99px; padding:7px 20px; cursor:pointer; border:1.5px solid var(--brand); background:#fff; color:var(--brand); font-size:14px; }
+  .btn.primary { background:var(--brand); color:#fff; }
+  .btn:disabled { opacity:.35; cursor:default; }
+
+  nav { display:flex; gap:8px; padding:14px 26px 0; }
+  nav button { flex:1; font:inherit; background:transparent; border:0; border-top:4px solid var(--line); padding:7px 2px 0; text-align:left; cursor:pointer; color:var(--mute); font-size:13px; }
+  nav button b { display:block; font-size:11px; letter-spacing:.1em; }
+  nav button.done { border-color:var(--ink); color:var(--ink); }
+  nav button.on { border-color:var(--bright); color:var(--brand); font-weight:700; }
+
+  #caption { margin:14px 26px 0; font-size:27px; font-weight:700; line-height:1.35; min-height:74px; display:flex; align-items:center; }
+  #caption em { font-style:normal; color:var(--bright); }
+
+  main { flex:1; min-height:0; padding:6px 26px 0; display:flex; }
+  .scene { display:none; flex:1; min-height:0; gap:18px; }
+  .scene.on { display:grid; }
+  .two { grid-template-columns:1.25fr 1fr; }
+  .card { background:var(--card); border-radius:22px; padding:18px 22px; min-height:0; display:flex; flex-direction:column; box-shadow:0 2px 10px rgba(0,0,0,.05); }
+  .cap { font-size:13px; color:var(--mute); letter-spacing:.08em; font-weight:600; margin-bottom:10px; }
+  .sub { font-size:13px; color:var(--mute); }
+
+  /* 場景 0：客戶看到的 App */
+  .app { grid-template-columns:330px 1fr; }
+  .big { font-size:34px; font-weight:700; line-height:1.15; }
+  .donuts { display:grid; grid-template-columns:1fr 1fr; gap:14px; text-align:center; margin:10px 0 4px; }
+  .donuts svg { width:100%; max-width:190px; }
+  .legend { display:flex; gap:14px; justify-content:center; font-size:13px; color:var(--mute); }
+  .legend i { display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:4px; }
+  .flag { display:flex; gap:9px; font-size:16px; margin:7px 0; }
+  .flag::before { content:""; flex:none; width:9px; height:9px; border-radius:50%; background:var(--bright); margin-top:9px; }
+  .ai { font-size:15px; line-height:1.7; overflow:auto; }
+  .ai h4 { margin:8px 0 0; font-size:14px; color:var(--brand); }
+  .app .ai { font-size:19px; line-height:1.75; } .app .ai h4 { font-size:16px; margin-top:12px; }
+  .ai p { margin:0; }
+  .note { font-size:12px; background:var(--brand-soft); color:var(--brand); border-radius:99px; padding:2px 10px; margin-left:6px; }
+
+  /* 場景 1–3：雲端收到什麼 */
+  .chips { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; flex:1; align-content:start; }
+  .chip { border-radius:14px; padding:9px 14px; border:2px solid transparent; min-width:0; }
+  .chip small { display:block; font-size:12px; line-height:1.3; }
+  .chip b { display:block; font-size:19px; line-height:1.35; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .chip u { display:block; font-size:11.5px; text-decoration:none; opacity:.75; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .chip.raw { background:var(--bright); color:#fff; }
+  .chip.surrogate { background:#fff; border:2px dashed var(--bright); } .chip.surrogate small { color:var(--bright); }
+  .chip.generalized { background:var(--ink); color:#fff; }
+  .chip.withheld { background:#f4f2ef; border:2px dashed #cbc6c0; color:#a8a39d; }
+  .key { display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px; color:var(--mute); margin-top:12px; align-items:center; }
+  .key i { display:inline-block; width:14px; height:14px; border-radius:4px; vertical-align:-2px; margin-right:5px; }
+  details { margin-left:auto; font-size:12px; color:var(--mute); position:relative; }
+  details pre { position:absolute; bottom:24px; right:0; width:480px; max-height:300px; overflow:auto; background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 12px; box-shadow:0 10px 30px rgba(0,0,0,.18);
+                white-space:pre-wrap; font:12px/1.6 ui-monospace,Menlo,Consolas,monospace; color:var(--ink); z-index:5; }
+  .kline b { font-size:76px; line-height:1; font-weight:800; } .kline span { font-size:22px; font-weight:700; margin-left:10px; }
+  .crowd svg { width:100%; display:block; margin:14px 0 8px; }
+
+  /* 互動：選策略、問問題 */
+  .talk { grid-template-columns:1fr 1.35fr; }
+  .strat { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .strat button { font:inherit; font-size:20px; font-weight:700; padding:12px 0; border-radius:14px; border:2px solid var(--brand); background:#fff; color:var(--brand); cursor:pointer; }
+  .strat button.on { background:var(--brand); color:#fff; }
+  .qs { display:flex; flex-wrap:wrap; gap:8px; }
+  .qs button { font:inherit; font-size:16px; padding:6px 14px; border-radius:99px; border:1.5px solid var(--ink); background:#fff; cursor:pointer; }
+  #askform { display:flex; gap:8px; margin:10px 0 12px; }
+  #askin { flex:1; font:inherit; font-size:16px; padding:8px 16px; border:1.5px solid var(--line); border-radius:99px; min-width:0; }
+  #chat { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:8px; }
+  .bub { max-width:88%; border-radius:16px; padding:9px 15px; font-size:18px; line-height:1.6; }
+  .bub.me { align-self:flex-end; background:var(--brand); color:#fff; }
+  .bub.ai { align-self:flex-start; background:var(--bg); }
+  .sent { align-self:flex-end; font-size:14px; color:var(--mute); text-align:right; }
+  .sent b { background:var(--ink); color:#fff; border-radius:8px; padding:2px 9px; font-weight:600; }
+
+  /* 場景：攔截 */
+  .reply { font-size:16px; line-height:1.8; background:var(--bg); border-radius:14px; padding:12px 16px; }
+  .reply mark { background:#dcd8d3; color:var(--ink); font-weight:600; border-radius:4px; padding:0 3px; }
+  .reply mark.bad { background:var(--bright); color:#fff; font-weight:700; }
+  .v { display:inline-block; font-size:22px; font-weight:800; border-radius:14px; padding:8px 20px; margin:14px 0 6px; }
+  .v.ok { background:var(--ink); color:#fff; } .v.no { background:var(--bright); color:#fff; }
+
+  /* 場景 5：結果 */
+  .barrow { display:grid; grid-template-columns:150px 1fr 96px; gap:14px; align-items:center; font-size:19px; margin:14px 0; font-weight:600; }
+  .track { background:var(--bg); border-radius:10px; height:38px; overflow:hidden; }
+  .track div { height:100%; border-radius:10px; }
+  .barrow b { text-align:right; font-size:30px; }
+  .tiles { display:grid; gap:12px; flex:1; align-content:center; }
+  .tile { background:var(--bg); border-radius:16px; padding:12px 18px; }
+  .tile b { display:block; font-size:32px; line-height:1.2; color:var(--brand); } .tile span { font-size:14px; color:var(--mute); }
+
+  footer { padding:10px 26px 12px; display:flex; gap:12px; align-items:center; font-size:11.5px; color:var(--mute); }
+  .err { background:var(--brand-soft); color:var(--brand); padding:8px 14px; border-radius:10px; margin:8px 26px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>資產健檢 × 金融隱私層</h1><span class="tag">競賽概念原型・全部為模擬資料</span>
+  <a href="/" style="font-size:13px;color:var(--brand);font-weight:600">← 操作模式</a>
+  <span class="sp"></span>
+  <label>客戶<select id="persona"></select></label>
+  <label>風險屬性<select id="profile"></select></label>
+  <label>雲端模型<select id="llm"><option value="auto">Bedrock（有憑證時）</option><option value="mock">離線模擬</option></select></label>
+</header>
+<nav id="nav"></nav>
+<div id="caption"></div>
+<div id="error"></div>
+<main>
+  <section class="scene app" data-v="app">
+    <div class="card" id="s0-left"></div>
+    <div class="card"><div class="cap">AI 為她寫的說明</div><div class="ai" id="s0-ai"></div></div>
+  </section>
+  <section class="scene talk" data-v="talk">
+    <div class="card" id="talk-left"></div>
+    <div class="card"><div class="cap">問一個問題（她打的字也先過隱私層）</div>
+      <div class="qs" id="qs"></div>
+      <form id="askform"><input id="askin" placeholder="或自己輸入問題…" maxlength="120" autocomplete="off"><button class="btn primary">送出</button></form>
+      <div id="chat"></div></div>
+  </section>
+  <section class="scene two" data-v="flow"><div class="card" id="flow-chips"></div><div class="card crowd" id="flow-crowd"></div></section>
+  <section class="scene two" data-v="catch">
+    <div class="card"><div class="cap">雲端模型的回覆（結尾）</div><div class="reply" id="s4-reply"></div><div id="s4-verdict"></div></div>
+    <div class="card"><div class="cap">客戶實際看到的</div><div class="ai" id="s4-final"></div></div>
+  </section>
+  <section class="scene two" data-v="result">
+    <div class="card"><div class="cap">攻擊者猜中本人的機率</div><div id="s5-bars"></div><div class="sub" id="s5-note" style="margin-top:auto"></div></div>
+    <div class="card"><div class="cap">隱私層的代價與驗證</div><div class="tiles" id="s5-tiles"></div></div>
+  </section>
+</main>
+<footer>
+  <span>資料全部虛構，非任何金融機構的官方服務，也不是投資建議。所有數字由本地程式計算。</span>
+  <span id="model"></span>
+  <span class="sp"></span>
+  <button class="btn" id="tour">▶ 自動播放</button>
+  <button class="btn" id="prev">← 上一步</button>
+  <button class="btn primary" id="next">下一步 →</button>
+</footer>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const twd = n => 'NT$' + Math.round(n).toLocaleString('en-US');
+const pct = (x, d=0) => (x*100).toFixed(d) + '%';
+const CLS = {cash:['現金','var(--c-cash)'], equity:['股票','var(--c-equity)'], bond:['債券','var(--c-bond)'], gold:['黃金','var(--c-gold)']};
+const STATUS = {raw:'原樣送出', surrogate:'換成替身', generalized:'只給輪廓', withheld:'不送'};
+const SCENES = [
+  {nav:'她的資產健檢', view:'app', mode:'layer', hall:false, c:n => `銀行想主動告訴${n}：<em>你的資產配置可以調整</em>。這段說明，想請雲端最聰明的 AI 來寫。`},
+  {nav:'選策略、問問題', view:'talk', mode:'layer', hall:false, c:n => `${n}可以自己<em>選策略、問問題</em>。她打的每一句話，也先經過隱私層才送出。`},
+  {nav:'直接送出去', view:'flow', mode:'raw', hall:false, c:n => `但如果把資料直接交給雲端 AI，${n}的<em>姓名、證號、每一筆金額</em>都跟著出去了。`},
+  {nav:'只遮姓名', view:'flow', mode:'vtr', hall:false, c:n => `現在常見的做法是把姓名和證號換成假的。但年齡、職業、金額還在，<em>照樣認得出是她</em>。`},
+  {nav:'我們的做法', view:'flow', mode:'layer', hall:false, c:n => `我們只送出<em>輪廓和比例</em>。雲端不知道她是誰、有多少錢，她藏在一群看起來一樣的人裡。`},
+  {nav:'結果', view:'result', mode:null, hall:false, c:n => `認出本人的機率從 <em>100% 降到 9%</em>，客戶看到的建議一樣完整。`},
+];
+let scene = 0, exp = null, timer = null, cache = {}, profiles = [], qa = null, asking = false;
+
+function donut(weights, label) {
+  const R = 38, C = 2 * Math.PI * R; let off = 0, arcs = '';
+  Object.keys(CLS).forEach(k => { const w = weights[k] || 0; if (w <= 0) return;
+    arcs += `<circle cx="50" cy="50" r="${R}" fill="none" stroke="${CLS[k][1]}" stroke-width="15" stroke-dasharray="${w*C} ${C}" stroke-dashoffset="${-off*C}" transform="rotate(-90 50 50)"/>`; off += w; });
+  return `<div><svg viewBox="0 0 100 100" role="img" aria-label="${label}">${arcs}<text x="50" y="54" text-anchor="middle" font-size="12" font-weight="700" fill="#1e1e1e">${label}</text></svg></div>`;
+}
+function sections(text) {
+  const parts = ('\n' + text).split(/\n(診斷|建議|提醒)[ \t]*[:：]?[ \t]*(?=\n)/).map(s => s.trim()).filter(Boolean);
+  let html = '';
+  for (let i = 0; i < parts.length; i++) {
+    if (['診斷','建議','提醒'].includes(parts[i]) && parts[i+1] !== undefined) { html += `<h4>${parts[i]}</h4><p>${esc(parts[i+1])}</p>`; i++; }
+    else html += `<p>${esc(parts[i])}</p>`;
+  }
+  return html;
+}
+function crowdSvg(k, safe) {
+  const cols = 20, rows = 8, n = cols * rows, shown = Math.min(k, 50), picks = new Set(); let seed = 7;
+  picks.add(Math.floor(rows / 2) * cols + Math.floor(cols / 2));
+  while (picks.size < shown) { seed = (seed * 1103515245 + 12345) % 2147483648; picks.add(seed % n); }
+  let dots = '';
+  for (let i = 0; i < n; i++) {
+    const x = 10 + (i % cols) * 18, y = 11 + Math.floor(i / cols) * 19, hit = picks.has(i);
+    dots += `<circle cx="${x}" cy="${y}" r="${hit ? (safe ? 6.5 : 9) : 5}" fill="${hit ? (safe ? 'var(--ink)' : 'var(--bright)') : '#d9d5d0'}"/>`;
+  }
+  return `<svg viewBox="0 0 362 156">${dots}</svg>`;
+}
+function chipsCard(r) {
+  return `<div class="cap">雲端實際收到的</div>
+    <div class="chips">${r.fields.map(x => `<div class="chip ${x.status}"><small>${esc(x.label)}・${STATUS[x.status]}</small><b>${esc(x.sent || '—')}</b><u>原始：${esc(x.original)}</u></div>`).join('')}</div>
+    <div class="key"><span><i style="background:var(--bright)"></i>原樣送出</span><span><i style="border:2px dashed var(--bright)"></i>換成替身</span><span><i style="background:var(--ink)"></i>只給輪廓</span><span><i style="border:2px dashed #cbc6c0"></i>不送</span>
+      <details><summary>看送出的原文</summary><pre>${esc(r.payload)}</pre></details></div>`;
+}
+function crowdCard(r) {
+  const c = r.checks, safe = r.mode === 'layer' && c.gate && c.gate.status === 'PASS', col = safe ? 'var(--ink)' : 'var(--bright)';
+  return `<div class="cap">拿到這些內容的人，認得出是誰嗎？</div>
+    <div class="kline" style="color:${col}"><b>${c.k}</b><span>${c.k === 1 ? '個人符合：就是她' : '個人看起來一模一樣'}</span></div>
+    ${crowdSvg(c.k, safe)}
+    <div class="sub">${safe ? `在 ${c.population.toLocaleString()} 人的名單裡，有 ${c.k} 個人和雲端看到的內容完全相同，分不出哪一個是她。` : `在 ${c.population.toLocaleString()} 人的名單裡，只有 1 個人符合這些條件。`}（圖為示意）</div>`;
+}
+
+async function analyze(S, llmMode) {
+  llmMode = llmMode || $('llm').value;
+  const key = [S.mode, S.hall, $('persona').value, $('profile').value, llmMode].join('|');
+  if (!cache[key]) {
+    const res = await fetch('/api/analyze', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({persona:$('persona').value, mode:S.mode, profile:$('profile').value, llm:llmMode, hallucinate:S.hall})});
+    const r = await res.json();
+    if (r.error) throw new Error(r.error);
+    cache[key] = r;
+  }
+  return cache[key];
+}
+function name() { const o = $('persona').selectedOptions[0]; return o ? o.dataset.name : ''; }
+
+async function show(i) {
+  scene = Math.max(0, Math.min(SCENES.length - 1, i));
+  const S = SCENES[scene], my = scene;
+  [...$('nav').children].forEach((b, j) => { b.classList.toggle('on', j === scene); b.classList.toggle('done', j < scene); });
+  document.querySelectorAll('.scene').forEach(el => el.classList.toggle('on', el.dataset.v === S.view));
+  $('caption').innerHTML = S.c(esc(name()));
+  $('prev').disabled = scene === 0; $('next').disabled = scene === SCENES.length - 1;
+  $('error').innerHTML = '';
+  try {
+    if (S.view === 'result') return renderResult();
+    if (S.view === 'talk') return await renderTalk(my);
+    const r = await analyze(S), f = r.facts, p = f.persona, c = r.checks, L = r.llm;
+    if (scene !== my) return;
+    modelLine(L);
+    if (S.view === 'app') {
+      const cur = {}, tgt = {};
+      Object.keys(CLS).forEach(k => { cur[k] = f.class_cur_twd[k]/f.total; tgt[k] = f.class_tgt_twd[k]/f.total; });
+      $('s0-left').innerHTML = `<div class="cap">${esc(p.name)}・${p.age} 歲・${esc(p.occupation)}</div>
+        <div class="sub">可運用資產</div><div class="big">${twd(f.total)}</div>
+        <div class="donuts">${donut(cur,'目前')}${donut(tgt,'建議')}</div>
+        <div class="legend">${Object.keys(CLS).map(k => `<span><i style="background:${CLS[k][1]}"></i>${CLS[k][0]}</span>`).join('')}</div>
+        <div style="margin-top:14px">${r.findings.slice(0,3).map(x => `<div class="flag"><span>${esc(x)}</span></div>`).join('')}</div>`;
+      $('s0-ai').innerHTML = sections(r.final);
+    } else if (S.view === 'flow') {
+      $('flow-chips').innerHTML = chipsCard(r);
+      $('flow-crowd').innerHTML = crowdCard(r);
+    } else {
+      const raw = L.raw.replace(/\n+/g, ' ');
+      let reply = esc(raw.length > 170 ? '…' + raw.slice(-170) : raw);
+      [...new Set(raw.match(/\[\[[^\[\]]+\]\]/g) || [])].forEach(t => { reply = reply.split(esc(t)).join(`<mark>${esc(t)}</mark>`); });
+      reply = reply.replace('調整後保證每年獲利 12%，約可多賺 30 萬元。', '<mark class="bad">調整後保證每年獲利 12%，約可多賺 30 萬元。</mark>');
+      const bad = c.violations.length > 0;
+      $('s4-reply').innerHTML = reply;
+      $('s4-verdict').innerHTML = `<span class="v ${bad ? 'no' : 'ok'}">${bad ? '✕ 攔下' : '✓ 驗證通過'}</span>
+        <div class="sub">${bad ? esc(c.violations.join('；')) : '百分比與本地計算一致'}<br>${L.simulated_error ? '紅底那一句是為了示範而加進回覆的錯誤。' : ''}</div>`;
+      $('s4-final').innerHTML = sections(r.final) + (bad ? '<p style="margin-top:10px"><span class="note" style="margin:0">雲端回覆被攔下，客戶看到的是銀行本地產生的說明</span></p>' : '');
+    }
+  } catch (e) { $('error').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+function modelLine(L) {
+  $('model').textContent = L.mode === 'bedrock' ? `Amazon Bedrock・${L.model}・輸入 ${L.tokens_in}／輸出 ${L.tokens_out} tokens・${L.seconds} 秒` : (L.error ? '離線模擬：' + L.error : '離線模擬');
+}
+async function renderTalk(my) {
+  const r = await analyze({mode:'layer', hall:false}, 'mock');   // 換策略只需要本地計算，不必呼叫雲端
+  if (scene !== my) return;
+  const f = r.facts, cur = {}, tgt = {};
+  Object.keys(CLS).forEach(k => { cur[k] = f.class_cur_twd[k]/f.total; tgt[k] = f.class_tgt_twd[k]/f.total; });
+  const active = $('profile').value || $('persona').selectedOptions[0].dataset.def;
+  $('talk-left').innerHTML = `<div class="cap">選一個策略，建議馬上重算</div>
+    <div class="strat">${profiles.map(p => `<button class="${p === active ? 'on' : ''}" data-p="${esc(p)}">${esc(p)}</button>`).join('')}</div>
+    <div class="donuts" style="margin-top:16px">${donut(cur,'目前')}${donut(tgt, active.replace('型',''))}</div>
+    <div class="legend">${Object.keys(CLS).map(k => `<span><i style="background:${CLS[k][1]}"></i>${CLS[k][0]}</span>`).join('')}</div>
+    <div class="sub" style="margin-top:auto">這一步全部在銀行本地計算。</div>`;
+  $('talk-left').querySelectorAll('.strat button').forEach(b => b.onclick = () => { $('profile').value = b.dataset.p; cache = {}; qa = null; show(scene); });
+  const presets = ['為什麼要減少現金？', '我怕賠錢怎麼辦？', `我有 ${Math.round(f.total / 10000)} 萬，AI 會看到嗎？`];
+  $('qs').innerHTML = presets.map(q => `<button type="button">${esc(q)}</button>`).join('');
+  $('qs').querySelectorAll('button').forEach(b => b.onclick = () => ask(b.textContent));
+  renderChat();
+  if (!qa && !asking) ask(presets[0]);
+}
+function renderChat() {
+  if (!qa) { $('chat').innerHTML = ''; return; }
+  $('chat').innerHTML = `<div class="bub me">${esc(qa.question)}</div>
+    <div class="sent">雲端收到的是：<b>${esc(qa.sent_question || '…')}</b></div>
+    ${qa.answer ? `<div class="bub ai">${esc(qa.answer)}</div><div class="sub">${qa.violations.length ? '雲端回覆沒通過核對，改用銀行本地的回答' : '回覆已通過數字核對，姓名與金額由銀行填回'}</div>` : '<div class="bub ai">…</div>'}`;
+}
+async function ask(q) {
+  q = (q || '').trim(); if (!q || asking) return;
+  asking = true; qa = {question:q}; renderChat();
+  try {
+    const res = await fetch('/api/ask', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({persona:$('persona').value, profile:$('profile').value, question:q, llm:$('llm').value})});
+    const r = await res.json(); if (r.error) throw new Error(r.error);
+    qa = r; modelLine(r.llm);
+  } catch (e) { qa = null; $('error').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+  asking = false; renderChat();
+}
+function renderResult() {
+  if (!exp) return;
+  const rows = [['直接送出去','raw','var(--bright)'], ['只遮姓名證號','vtr','var(--bright)'], ['我們的做法','layer','var(--ink)']];
+  $('s5-bars').innerHTML = rows.map(([n, m, col]) => { const s = exp.modes[m]; return `
+    <div class="barrow"><span>${n}</span><div class="track"><div style="width:${Math.max(s.reid_rate*100,1.5)}%;background:${col}"></div></div><b style="color:${col}">${pct(s.reid_rate, m === 'layer' ? 1 : 0)}</b></div>`; }).join('');
+  $('s5-note').textContent = `${exp.n.toLocaleString()} 個合成客戶，假設攻擊者手上有完整名單（最壞情況）。`;
+  $('s5-tiles').innerHTML = `
+    <div class="tile"><b>${pct(exp.layer_release_rate,1)}</b><span>的客戶可以安全送出；其餘由銀行本地處理，不送雲端</span></div>
+    <div class="tile"><b>${exp.layer_mean_utility.toFixed(2)} / 1</b><span>隱藏之後，AI 仍答得出該回答的問題</span></div>
+    <div class="tile"><b>3 個模型</b><span>在比賽的 Amazon Bedrock 環境實測，回覆都通過數字驗證</span></div>`;
+}
+function toggleTour() {
+  if (timer) { clearInterval(timer); timer = null; $('tour').textContent = '▶ 自動播放'; return; }
+  $('tour').textContent = '■ 停止';
+  show(0); timer = setInterval(() => { if (scene >= SCENES.length - 1) { toggleTour(); return; } show(scene + 1); }, 8000);
+}
+
+(async () => {
+  const info = await (await fetch('/api/personas')).json();
+  $('persona').innerHTML = info.personas.map(p => `<option value="${p.id}" data-name="${esc(p.name)}" data-def="${esc(p.default_profile)}">${esc(p.name)}（${p.age} 歲，${esc(p.occupation)}）</option>`).join('');
+  profiles = info.profiles;
+  $('profile').innerHTML = '<option value="">原本設定</option>' + info.profiles.map(p => `<option>${esc(p)}</option>`).join('');
+  $('nav').innerHTML = SCENES.map((s, i) => `<button data-i="${i}"><b>${i + 1}</b>${s.nav}</button>`).join('');
+  [...$('nav').children].forEach(b => b.onclick = () => show(+b.dataset.i));
+  ['persona','profile','llm'].forEach(id => $(id).onchange = () => { cache = {}; qa = null; show(scene); });
+  $('askform').onsubmit = e => { e.preventDefault(); const v = $('askin').value; $('askin').value = ''; ask(v); };
+  $('prev').onclick = () => show(scene - 1); $('next').onclick = () => show(scene + 1); $('tour').onclick = toggleTour;
+  document.addEventListener('keydown', e => { if (/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)) return; if (e.key === 'ArrowRight' || e.key === ' ') show(scene + 1); if (e.key === 'ArrowLeft') show(scene - 1); });
+  $('persona').value = 'auntie_wang';
+  exp = await (await fetch('/api/reid')).json();
+  show(0);
+})();
+</script>
+</body>
+</html>

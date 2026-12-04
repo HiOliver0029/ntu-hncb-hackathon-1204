@@ -1,73 +1,9 @@
-# AlloCopilot：跨帳戶資產配置 Copilot
+# alloc-copilot：跨帳戶資產配置 Copilot
 
-> NTU × 華南金融科技黑客松 2026｜Track 3：Open Finance × AI
+> **v0.2 新增：資產健檢 Demo 與金融隱私層。** 身分和金額留在本地，雲端模型只看得到比例與泛化後的輪廓，回覆在本地驗證並還原。
+> 執行方式、Demo 情境、實驗結果見 [DEMO.md](DEMO.md)。快速開始：`pip install -r requirements.txt && python -m app.server`
 
-把分散在多家銀行、券商、保單的資產彙整起來，依風險屬性給出可解釋、可追溯、通過合規檢查的配置建議，
-並能用一句話做 What-if（買車、股災、改風險屬性、定期定額）。
-
-**核心設計：LLM 只負責「理解」與「解釋」，所有數字由確定性模組計算。**
-LLM 產生的說明會經過合規檢查（禁用語、數字是否與計算結果一致、是否推薦池外個股），沒通過就退回重寫，再不行改用模板。
-
-## 主打：配置健檢小視窗（給小額／年輕用戶）
-
-```bash
-python api.py      # 只用標準函式庫起伺服器 → http://localhost:8000
-```
-
-登入銀行 App 後彈出健檢：**分數 + 5 個紅黃綠燈 + 今天可以做的 3 件事（附「為什麼？」）+ 一句話 What-if**。
-右側即時顯示資料流：哪些在地端算、什麼送上雲、送了幾個位元組、外送紀錄的 hash chain 是否完整。
-
-### 地端 × 雲端混合架構
-
-| 層 | 做什麼 | 為什麼放這裡 |
-|---|---|---|
-| ① 地端（確定性程式） | 帳戶彙整、最佳化、壓力測試、合規、健檢評分、to-do 排序 | 數字必須可重現、可稽核，不能交給模型 |
-| ② 可逆假名化閘道 `copilot/shield.py`、`gateway.py` | 姓名→擬真替身（HMAC，每次健檢換 session key）、金額→`<AMT_n>`（只送比例）、持股→`<F_n>`/`<S_n>`＋特徵、年齡→區間；密碼/OTP/金鑰直接擋下；送出前字串比對原值殘留必須為 0；回覆回本機才用 vault 還原（含「林小姐」等衍生稱呼），標記被改壞就改用模板；外送寫入 hash chain | 雲端不知道你是誰、有多少錢、持有哪一檔，也無法跨次串聯；外送可稽核 |
-| ③ 雲端語言模型 | 把結果寫成白話；地端規則看不懂的句子才抽參數 | 只做語言工作，輸出再過合規檢查，不過就重寫或改用模板 |
-
-- **全地端模式**：畫面右上角切換，0 位元組外送；設定 `OLLAMA_MODEL` 可用地端模型寫說明，沒設定就用模板。
-- **雲端模型（選用）**：`.env` 填 `ANTHROPIC_API_KEY` 或 `OPENAI_API_KEY`。
-
-## 執行分析後台（Streamlit）
-
-```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env          # 選用：填入 LLM API key；不填也能跑
-streamlit run app.py
-python -m pytest -q tests     # 66 個測試
-```
-
-## 架構
-
-```
-Mock 開放金融資料 ─▶ DataAgent（彙整、預備金、集中度）
-                      │
-問卷 ───────────────▶ Profiler（保守 / 穩健 / 積極 → 限制條件）
-                      │
-一句話 What-if ─LLM─▶ 結構化參數（pydantic 驗證；失敗改用規則式）
-                      │
-                      ▼
-               Optimizer（BL 均衡報酬 + LW 共變異數 + MV）─▶ 再平衡、壓力測試、蒙地卡羅
-                      │
-                      ▼
-               Compliance（適合度、單一上限、預備金、換手揭露、目標資金）
-                      │
-                      ▼
-               Explainer（LLM 只看 facts）─▶ 文字合規 ─不過─▶ 重寫 1 次 ─▶ 模板
-```
-
-| 目錄 | 內容 |
-|------|------|
-| `api.py`、`static/widget.html` | 健檢小視窗與資料流視覺化（標準函式庫 HTTP + 原生 JS，無外部 CDN） |
-| `copilot/gateway.py`、`copilot/checkup.py` | 隱私閘道與外送紀錄；健檢評分與 to-do |
-| `app.py` | Streamlit 分析後台：資產總覽、風險問卷、配置建議、What-if、決策軌跡 |
-| `copilot/` | pipeline、what-if 解析、合規檢查、說明生成、LLM 呼叫層（Anthropic / OpenAI / Bedrock，純 HTTP） |
-| `tools/` | 市場資料、風險指標、最佳化、mock 帳戶 |
-
----
-
-# 計算核心與驗證（賽前技術驗證 v0.1）
+以下是 v0.1 計算核心的說明。
 
 這是題目 A 的**確定性計算核心**和驗證工具，還不包含 LLM agent 和 UI。
 設計原則：LLM 不碰任何數字，只負責選 profile、提出 what-if 參數和解釋結果。
@@ -77,7 +13,7 @@ Mock 開放金融資料 ─▶ DataAgent（彙整、預備金、集中度）
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python -m pytest -q tests                  # 28 個測試
+python -m pytest -q tests                  # 50 個測試（核心 28 + 隱私層 22）
 python validate.py                         # synthetic 資料 → reports/validation.md（約 25 秒）
 python validate.py --source yfinance --out reports/validation_real.md   # 真實 ETF 資料（需要網路）
 ```
@@ -118,3 +54,19 @@ python validate.py --source yfinance --out reports/validation_real.md   # 真實
 - [ ] 單一個股目前用 0050 當 proxy，會低估個股風險；可以加入個股或特殊風險項
 - [ ] LangGraph agents（Profiler / Explainer / Compliance）和 Streamlit UI
 - [ ] 求解器目前用 scipy；如果環境可以裝 cvxpy，可以換成 QP solver，求解會更穩定
+
+## v0.2 新增的模組
+
+| 檔案 | 內容 |
+|------|------|
+| `privacy/vtr.py` | 可逆假名化（Veil-then-Reveal 的結構）：HKDF、格式保留加密、金鑰雜湊替身、vault、還原 |
+| `privacy/gate.py` | 釋出閘門（DR-SL 的結構）：k 值、效用探測、詞典序迴圈、PASS／INFEASIBLE、Wilson 上界 |
+| `privacy/veil.py` | 比例取整、年齡層等共用工具，以及送出前的硬性檢查 |
+| `privacy/verify.py` | 雲端回覆的輸出驗證：百分比、金額、禁用字眼、代碼 |
+| `privacy/population.py` | 合成客戶母體（k 值檢查與實驗用，全部虛構） |
+| `llm/client.py` | Amazon Bedrock Converse API 呼叫，含每秒 1 次以下的限速；沒有憑證時退回離線模擬 |
+| `app/pipeline.py` | 完整流程：本地計算 → 隱私層 → 雲端 → 驗證還原 |
+| `app/server.py`、`app/index.html` | 本機網頁介面（只用標準函式庫） |
+| `experiments/reid_attack.py` | 重識別實驗 → `reports/reid.md` |
+| `experiments/llm_attacker.py` | 讓雲端模型扮演攻擊者的複測（需要 Bedrock） |
+| `scripts/check_bedrock.py` | 找出帳號實際可呼叫的 Bedrock 模型 |

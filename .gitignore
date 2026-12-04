@@ -45,5 +45,6 @@ prices*.csv
 *.mp4
 *.mov
 
-# 外送紀錄（含雜湊，不進版控）
-logs/
+# AWS 與本機設定：不要進版控
+.env
+.bedrock_model
