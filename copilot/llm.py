@@ -6,6 +6,7 @@
   ANTHROPIC_API_KEY, ANTHROPIC_MODEL（預設 claude-sonnet-4-5）
   OPENAI_API_KEY,    OPENAI_MODEL（預設 gpt-4o-mini）
   BEDROCK_MODEL_ID,  AWS_REGION（用 AWS 預設憑證鏈）
+  OLLAMA_MODEL, OLLAMA_URL（地端模型，選用；預設 http://localhost:11434）
 """
 from __future__ import annotations
 
@@ -16,7 +17,10 @@ import urllib.request
 TIMEOUT = 25
 
 
-def provider() -> str | None:
+def provider(target: str = "cloud") -> str | None:
+    """target="cloud"：雲端模型；target="local"：地端模型（Ollama，OLLAMA_MODEL 有設定才啟用）。"""
+    if target == "local":
+        return "ollama" if os.getenv("OLLAMA_MODEL") else None
     p = os.getenv("LLM_PROVIDER", "").lower().strip()
     if p:
         return p
@@ -29,12 +33,14 @@ def provider() -> str | None:
     return None
 
 
-def available() -> bool:
-    return provider() is not None
+def available(target: str = "cloud") -> bool:
+    return provider(target) is not None
 
 
-def describe() -> str:
-    p = provider()
+def describe(target: str = "cloud") -> str:
+    p = provider(target)
+    if p == "ollama":
+        return f"Ollama（地端）· {os.getenv('OLLAMA_MODEL')}"
     if p == "anthropic":
         return f"Anthropic · {os.getenv('ANTHROPIC_MODEL', 'claude-sonnet-4-5')}"
     if p == "openai":
@@ -50,9 +56,17 @@ def _post(url: str, headers: dict, body: dict) -> dict:
         return json.loads(r.read())
 
 
-def chat(system: str, user: str, max_tokens: int = 800, temperature: float = 0.2) -> str:
+def chat(system: str, user: str, max_tokens: int = 800, temperature: float = 0.2, target: str = "cloud") -> str:
     """回傳模型文字；任何錯誤都丟例外，由呼叫端決定 fallback。"""
-    p = provider()
+    p = provider(target)
+    if p == "ollama":
+        out = _post(
+            os.getenv("OLLAMA_URL", "http://localhost:11434") + "/api/chat", {},
+            {"model": os.environ["OLLAMA_MODEL"], "stream": False,
+             "options": {"temperature": temperature, "num_predict": max_tokens},
+             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]},
+        )
+        return out["message"]["content"]
     if p == "anthropic":
         out = _post(
             "https://api.anthropic.com/v1/messages",

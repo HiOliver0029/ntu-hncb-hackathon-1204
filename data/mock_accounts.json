@@ -8,15 +8,63 @@
       "monthly_expense": 35000,
       "default_profile": "穩健型",
       "accounts": [
-        {"institution": "A銀行", "type": "deposit", "holdings": [{"id": "活存", "value": 120000, "proxy": "CASH"}]},
-        {"institution": "B銀行", "type": "deposit", "holdings": [{"id": "薪轉活存", "value": 60000, "proxy": "CASH"}]},
-        {"institution": "C證券", "type": "brokerage", "holdings": [
-          {"id": "2330 台積電", "value": 520000, "proxy": "0050.TW", "single_stock": true},
-          {"id": "0050.TW", "value": 150000, "proxy": "0050.TW"},
-          {"id": "00662.TW", "value": 180000, "proxy": "00662.TW"}
-        ]},
-        {"institution": "A銀行", "type": "fund", "holdings": [{"id": "全球科技基金", "value": 90000, "proxy": "00662.TW"}]}
-      ]
+        {
+          "institution": "A銀行",
+          "type": "deposit",
+          "holdings": [
+            {
+              "id": "活存",
+              "value": 120000,
+              "proxy": "CASH"
+            }
+          ]
+        },
+        {
+          "institution": "B銀行",
+          "type": "deposit",
+          "holdings": [
+            {
+              "id": "薪轉活存",
+              "value": 60000,
+              "proxy": "CASH"
+            }
+          ]
+        },
+        {
+          "institution": "C證券",
+          "type": "brokerage",
+          "holdings": [
+            {
+              "id": "2330 台積電",
+              "value": 520000,
+              "proxy": "0050.TW",
+              "single_stock": true
+            },
+            {
+              "id": "0050.TW",
+              "value": 150000,
+              "proxy": "0050.TW"
+            },
+            {
+              "id": "00662.TW",
+              "value": 180000,
+              "proxy": "00662.TW"
+            }
+          ]
+        },
+        {
+          "institution": "A銀行",
+          "type": "fund",
+          "holdings": [
+            {
+              "id": "全球科技基金",
+              "value": 90000,
+              "proxy": "00662.TW"
+            }
+          ]
+        }
+      ],
+      "monthly_invest": 5000
     },
     "auntie_wang": {
       "name": "王阿姨",
@@ -25,11 +73,53 @@
       "monthly_expense": 45000,
       "default_profile": "保守型",
       "accounts": [
-        {"institution": "A銀行", "type": "deposit", "holdings": [{"id": "定存", "value": 2400000, "proxy": "CASH"}]},
-        {"institution": "D銀行", "type": "deposit", "holdings": [{"id": "活存", "value": 300000, "proxy": "CASH"}]},
-        {"institution": "C證券", "type": "brokerage", "holdings": [{"id": "00878.TW", "value": 400000, "proxy": "00878.TW"}]},
-        {"institution": "E壽險", "type": "insurance", "holdings": [{"id": "六年期儲蓄險", "value": 800000, "proxy": "00720B.TWO", "locked": true}]}
-      ]
+        {
+          "institution": "A銀行",
+          "type": "deposit",
+          "holdings": [
+            {
+              "id": "定存",
+              "value": 2400000,
+              "proxy": "CASH"
+            }
+          ]
+        },
+        {
+          "institution": "D銀行",
+          "type": "deposit",
+          "holdings": [
+            {
+              "id": "活存",
+              "value": 300000,
+              "proxy": "CASH"
+            }
+          ]
+        },
+        {
+          "institution": "C證券",
+          "type": "brokerage",
+          "holdings": [
+            {
+              "id": "00878.TW",
+              "value": 400000,
+              "proxy": "00878.TW"
+            }
+          ]
+        },
+        {
+          "institution": "E壽險",
+          "type": "insurance",
+          "holdings": [
+            {
+              "id": "六年期儲蓄險",
+              "value": 800000,
+              "proxy": "00720B.TWO",
+              "locked": true
+            }
+          ]
+        }
+      ],
+      "monthly_invest": 0
     },
     "student_chen": {
       "name": "陳同學",
@@ -38,12 +128,35 @@
       "monthly_expense": 18000,
       "default_profile": "積極型",
       "accounts": [
-        {"institution": "B銀行", "type": "deposit", "holdings": [{"id": "活存", "value": 40000, "proxy": "CASH"}]},
-        {"institution": "F證券", "type": "brokerage", "holdings": [
-          {"id": "00662.TW", "value": 85000, "proxy": "00662.TW"},
-          {"id": "0050.TW", "value": 30000, "proxy": "0050.TW"}
-        ]}
-      ]
+        {
+          "institution": "B銀行",
+          "type": "deposit",
+          "holdings": [
+            {
+              "id": "活存",
+              "value": 40000,
+              "proxy": "CASH"
+            }
+          ]
+        },
+        {
+          "institution": "F證券",
+          "type": "brokerage",
+          "holdings": [
+            {
+              "id": "00662.TW",
+              "value": 85000,
+              "proxy": "00662.TW"
+            },
+            {
+              "id": "0050.TW",
+              "value": 30000,
+              "proxy": "0050.TW"
+            }
+          ]
+        }
+      ],
+      "monthly_invest": 0
     }
   }
 }

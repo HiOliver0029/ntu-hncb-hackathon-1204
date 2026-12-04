@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 
-from . import llm
+from . import gateway, llm
 from .compliance import check_text, passed
 
 SYSTEM = """你是台灣銀行理財 App 的配置說明助理，對象是一般民眾。請用繁體中文、口語但專業，寫 150–250 字。
@@ -43,14 +43,15 @@ def template(f: dict) -> str:
     return "".join(lines)
 
 
-def explain(facts: dict, allowed_codes: set[str], use_llm: bool = True) -> tuple[str, str, list, dict]:
-    """回傳 (說明文字, 來源 llm|template, 文字合規檢查, trace)。"""
-    trace: dict = {}
-    if use_llm and llm.available():
+def explain(facts: dict, allowed_codes: set[str], use_llm: bool = True,
+            target: str = "cloud") -> tuple[str, str, list, dict]:
+    """回傳 (說明文字, 來源 llm|template, 文字合規檢查, trace)。facts 必須是 gateway.sanitize_facts 之後的版本。"""
+    trace: dict = {"target": target}
+    if use_llm and llm.available(target):
         user = "facts =\n" + json.dumps(facts, ensure_ascii=False, indent=1)
         for attempt in range(2):
             try:
-                text = llm.chat(SYSTEM, user).strip()
+                text = gateway.call("explain", SYSTEM, user, target=target).strip()
             except Exception as e:  # noqa: BLE001
                 trace[f"llm_error_{attempt}"] = f"{type(e).__name__}: {e}"[:300]
                 break

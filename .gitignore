@@ -44,3 +44,6 @@ prices*.csv
 *.log
 *.mp4
 *.mov
+
+# 外送紀錄（含雜湊，不進版控）
+logs/

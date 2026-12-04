@@ -16,7 +16,7 @@ from tools.market import ASSET_CLASS, NAMES, TICKERS, TRADING_DAYS, load_prices,
 from tools.optimizer import PROFILES, OptResult, RebalancePlan, build_constraints, estimate_inputs, mean_variance, rebalance
 from tools.risk import port_vol
 
-from . import analytics
+from . import analytics, gateway
 from .compliance import Check, check_allocation, class_weights
 from .explainer import explain
 from .whatif import WhatIf
@@ -72,7 +72,8 @@ def _pct(x: float) -> float:
 
 
 def run(persona_id: str, profile: str | None = None, whatif: WhatIf | None = None,
-        source: str = "synthetic", use_llm: bool = True, whatif_trace: dict | None = None) -> Plan:
+        source: str = "synthetic", use_llm: bool = True, whatif_trace: dict | None = None,
+        mode: str = "hybrid") -> Plan:
     trace: list[dict] = []
 
     t0 = time.perf_counter()
@@ -153,8 +154,13 @@ def run(persona_id: str, profile: str | None = None, whatif: WhatIf | None = Non
     t0 = time.perf_counter()
     allowed_codes = {t.split(".")[0] for t in TICKERS} | {
         str(h).split()[0] for h in snap.holdings["id"] if str(h)[:1].isdigit()}
-    text, src, tchecks, etrace = explain(facts, allowed_codes, use_llm=use_llm)
-    _step(trace, "Explainer + 文字合規", t0, source=src, checks=[(c.id, c.status, c.detail) for c in tchecks], **etrace)
+    target = "cloud" if mode == "hybrid" else "local"
+    facts_out = gateway.sanitize_facts(facts)
+    text, src, tchecks, etrace = explain(facts_out, allowed_codes, use_llm=use_llm, target=target)
+    _step(trace, "隱私閘道 + Explainer + 文字合規", t0, mode=mode, source=src,
+          checks=[(c.id, c.status, c.detail) for c in tchecks], **etrace)
 
-    return Plan(persona_id, profile, snap, whatif, opt, current_w, target_w, goal_reserve, plan_r, m, stress,
+    plan = Plan(persona_id, profile, snap, whatif, opt, current_w, target_w, goal_reserve, plan_r, m, stress,
                 proj, facts, text, src, checks + tchecks, trace)
+    plan.facts_out, plan.mode = facts_out, mode
+    return plan

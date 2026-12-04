@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AlloCopilot 配置健檢</title>
+<style>
+:root{
+  --bg:#f3f5f7;--panel:#fff;--ink:#17212b;--muted:#5d6b78;--line:#e2e7ec;
+  --brand:#0f766e;--brand-soft:#e6f4f2;--green:#16a34a;--yellow:#d97706;--red:#dc2626;
+  --local:#0f766e;--gate:#7c3aed;--cloud:#2563eb;--mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:18px;margin:0}
+header small{color:var(--muted)}
+.ctrl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+select,button,input{font:inherit}
+select{padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:6px 14px;cursor:pointer;color:var(--muted)}
+.seg button.on{background:var(--ink);color:#fff}
+main{display:grid;grid-template-columns:400px 1fr;gap:20px;padding:20px;max-width:1280px;margin:0 auto}
+@media (max-width:900px){main{grid-template-columns:1fr;padding:16px}}
+/* ---------- phone ---------- */
+.phone{width:100%;max-width:380px;height:780px;margin:0 auto;border-radius:36px;background:#0b1720;padding:12px;box-shadow:0 20px 40px rgba(0,0,0,.18)}
+.screen{position:relative;height:100%;border-radius:26px;overflow:hidden;background:#eef3f6}
+.appbar{background:var(--brand);color:#fff;padding:18px 18px 56px}
+.appbar .brand{font-size:12px;opacity:.85;letter-spacing:.08em}
+.appbar .hi{font-size:20px;font-weight:600;margin-top:4px}
+.card{margin:-40px 14px 0;background:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 4px 14px rgba(0,0,0,.06)}
+.card .lbl{font-size:12px;color:var(--muted)}
+.card .amt{font-size:24px;font-weight:700}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px}
+.tile{background:#fff;border-radius:12px;padding:10px 4px;text-align:center;font-size:12px;color:var(--muted)}
+.tile b{display:block;width:26px;height:26px;margin:0 auto 4px;border-radius:8px;background:var(--brand-soft)}
+.mock-note{position:absolute;bottom:6px;left:0;right:0;text-align:center;font-size:10px;color:#8a97a3}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:88%;overflow:auto;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.18);padding:10px 16px 18px;transform:translateY(105%);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.sheet.open{transform:none}
+.grab{width:40px;height:4px;border-radius:2px;background:#cfd8df;margin:0 auto 10px}
+.sheet-h{display:flex;justify-content:space-between;align-items:center}
+.sheet-h h2{font-size:16px;margin:0}
+.ai-badge{font-size:11px;color:var(--brand);background:var(--brand-soft);border-radius:999px;padding:2px 8px}
+.x{border:0;background:none;font-size:20px;color:var(--muted);cursor:pointer}
+.score{display:flex;gap:14px;align-items:center;margin:10px 0 6px}
+.ring{width:84px;height:84px;flex:none}
+.score .t{font-size:13px;color:var(--muted)}
+.score .lab{font-size:17px;font-weight:700}
+.comps{list-style:none;margin:6px 0 10px;padding:0}
+.comps li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.green{background:var(--green)}.yellow{background:var(--yellow)}.red{background:var(--red)}
+.comps .v{color:var(--muted);text-align:right}
+h3{font-size:14px;margin:12px 0 6px}
+.todo{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.todo label{display:flex;gap:8px;align-items:flex-start;cursor:pointer;font-weight:600;font-size:14px}
+.todo input{margin-top:4px;accent-color:var(--brand)}
+.todo.done label span{text-decoration:line-through;color:var(--muted)}
+.todo .d{font-size:12px;color:var(--muted);margin:2px 0 0 22px}
+.todo .tag{font-size:11px;color:var(--brand);border:1px solid var(--brand-soft);border-radius:6px;padding:0 6px;margin-left:22px}
+.why{border:0;background:none;color:var(--brand);font-size:12px;cursor:pointer;padding:0;margin-left:6px}
+.why-t{display:none;font-size:12px;background:#f6f8fa;border-radius:8px;padding:8px;margin:6px 0 0 22px}
+.todo.show .why-t{display:block}
+.explain{font-size:13px;background:#f6f8fa;border-radius:12px;padding:10px 12px}
+.src{font-size:11px;color:var(--muted);margin-top:4px}
+.ask{display:flex;gap:6px;margin-top:10px}
+.ask input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.ask button,.primary{border:0;background:var(--brand);color:#fff;border-radius:10px;padding:8px 12px;cursor:pointer}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer}
+.understood{font-size:12px;color:var(--muted);margin-top:6px}
+.disc{font-size:10.5px;color:#8a97a3;margin-top:12px;line-height:1.45}
+.reopen{position:absolute;right:14px;bottom:24px;border:0;border-radius:999px;background:var(--brand);color:#fff;padding:10px 14px;box-shadow:0 6px 16px rgba(0,0,0,.2);cursor:pointer;display:none}
+/* ---------- flow panel ---------- */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.panel h2{font-size:17px;margin:0 0 4px}
+.panel .lead{color:var(--muted);margin:0 0 14px;font-size:14px}
+.lanes{display:grid;grid-template-columns:1.3fr auto 1fr auto 1fr;gap:10px;align-items:stretch}
+@media (max-width:700px){.lanes{grid-template-columns:1fr}.arrow{transform:rotate(90deg);justify-self:center}}
+.lane{border:2px solid;border-radius:14px;padding:12px}
+.lane h4{margin:0 0 2px;font-size:14px}
+.lane .sub{font-size:12px;color:var(--muted);margin-bottom:8px}
+.lane.local{border-color:var(--local);background:#f2faf9}
+.lane.gate{border-color:var(--gate);background:#f7f3ff}
+.lane.cloud{border-color:var(--cloud);background:#f2f6ff}
+.lane.off{opacity:.35;filter:grayscale(1)}
+.steps{display:flex;flex-wrap:wrap;gap:5px}
+.step{font-size:11.5px;background:#fff;border:1px solid #cde7e3;border-radius:6px;padding:2px 7px;opacity:.35;transition:opacity .2s}
+.step.lit{opacity:1}
+.arrow{align-self:center;font-size:20px;color:var(--muted)}
+.kv{font-size:12.5px;margin:3px 0}
+.kv b{font-family:var(--mono)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
+@media (max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat .n{font-size:22px;font-weight:700;font-family:var(--mono)}
+.stat .l{font-size:12px;color:var(--muted)}
+details{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:10px}
+summary{cursor:pointer;font-weight:600;font-size:14px}
+pre{font-family:var(--mono);font-size:11.5px;background:#0f1720;color:#d7e3ee;border-radius:10px;padding:10px;max-height:260px;overflow:auto;white-space:pre-wrap}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}
+td.mono{font-family:var(--mono)}
+.ok{color:var(--green);font-weight:600}.bad{color:var(--red);font-weight:600}
+.pill{display:inline-block;font-size:11px;border-radius:999px;padding:1px 8px;background:#eef2f5;color:var(--muted)}
+.err{color:var(--red);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>AlloCopilot 配置健檢小視窗</h1><small>地端計算、雲端只做語言｜示意 Demo（mock 開放金融資料）</small></div>
+  <div class="ctrl">
+    <label>用戶 <select id="persona"></select></label>
+    <span class="seg" id="mode"><button data-m="hybrid" class="on">混合模式</button><button data-m="local">全地端</button></span>
+  </div>
+</header>
+<main>
+  <section>
+    <div class="phone"><div class="screen">
+      <div class="appbar"><div class="brand">示意銀行 App</div><div class="hi" id="hi">登入成功</div></div>
+      <div class="card"><div class="lbl">跨機構總資產（已授權彙整）</div><div class="amt" id="total">—</div></div>
+      <div class="tiles"><div class="tile"><b></b>轉帳</div><div class="tile"><b></b>帳戶</div><div class="tile"><b></b>投資</div><div class="tile"><b></b>更多</div></div>
+      <div class="mock-note">示意畫面，可嵌入任一銀行 App</div>
+      <button class="reopen" id="reopen">AI 健檢</button>
+      <div class="sheet" id="sheet" role="dialog" aria-label="AI 資產配置健檢">
+        <div class="grab"></div>
+        <div class="sheet-h"><h2>你的資產配置健檢 <span class="ai-badge">AI 輔助</span></h2><button class="x" id="close" aria-label="關閉">×</button></div>
+        <div class="score">
+          <svg class="ring" viewBox="0 0 84 84"><circle cx="42" cy="42" r="36" fill="none" stroke="#e8edf1" stroke-width="9"/><circle id="arc" cx="42" cy="42" r="36" fill="none" stroke="var(--brand)" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 999" transform="rotate(-90 42 42)"/><text id="scoreTxt" x="42" y="49" text-anchor="middle" font-size="22" font-weight="700" fill="var(--ink)">—</text></svg>
+          <div><div class="lab" id="label">—</div><div class="t" id="profile"></div></div>
+        </div>
+        <ul class="comps" id="comps"></ul>
+        <h3>今天可以做的 3 件事</h3>
+        <div id="todos"></div>
+        <h3>白話說明</h3>
+        <div class="explain" id="explain"></div>
+        <div class="src" id="src"></div>
+        <div class="ask"><input id="q" placeholder="想問問看：明年要買機車 8 萬" maxlength="200"><button id="go">試算</button></div>
+        <div class="chips" id="chips"></div>
+        <div class="understood" id="understood"></div>
+        <div class="disc" id="disc"></div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="panel">
+    <h2>資料流：什麼留在地端、什麼送上雲</h2>
+    <p class="lead">所有數字在地端由確定性程式算完；雲端模型只拿到去識別化的百分比，負責把結果寫成白話。</p>
+    <div class="lanes">
+      <div class="lane local"><h4>① 地端（銀行／裝置內）</h4><div class="sub">確定性計算，不需要模型</div><div class="steps" id="steps"></div>
+        <div class="kv" style="margin-top:8px">耗時 <b id="ms">—</b> ms</div>
+        <div class="kv">留在地端：<span id="keep"></span></div></div>
+      <div class="arrow">→</div>
+      <div class="lane gate"><h4>② 隱私閘道</h4><div class="sub">上雲前的最後一道關卡</div>
+        <div class="kv">姓名 → 代號</div><div class="kv">金額 → 取整到萬元</div><div class="kv">身分證／手機／帳號 → 遮罩</div><div class="kv">個股名稱 → [個股]</div><div class="kv">外送紀錄 → hash chain</div></div>
+      <div class="arrow">→</div>
+      <div class="lane cloud" id="cloudLane"><h4>③ 雲端語言模型</h4><div class="sub">只做語言工作</div>
+        <div class="kv">白話解釋</div><div class="kv">看不懂的句子 → 抽參數</div>
+        <div class="kv">回傳後再過合規檢查</div><div class="kv" id="cloudProv"></div></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="n" id="sSteps">—</div><div class="l">地端計算步驟</div></div>
+      <div class="stat"><div class="n" id="sBytes">—</div><div class="l">送上雲的位元組</div></div>
+      <div class="stat"><div class="n">0</div><div class="l">外送的個資欄位</div></div>
+      <div class="stat"><div class="n" id="sChecks">—</div><div class="l">合規檢查通過</div></div>
+    </div>
+    <details open><summary>這一次送上雲端的完整內容</summary><pre id="payload"></pre></details>
+    <details><summary>合規檢查結果</summary><table><tbody id="checks"></tbody></table></details>
+    <details><summary>外送紀錄（hash chain） <span class="pill" id="logOk"></span></summary>
+      <table><thead><tr><th>時間</th><th>任務</th><th>位元組</th><th>遮罩</th><th>內容雜湊</th></tr></thead><tbody id="log"></tbody></table>
+      <p style="font-size:12px;color:var(--muted)">每筆紀錄都包含前一筆的雜湊，任何一筆被改動，整條鏈的驗證就會失敗。</p></details>
+  </section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const state = {pid: null, mode: "hybrid", q: ""};
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = n => Math.round(n).toLocaleString("zh-TW");
+
+async function init(){
+  const r = await fetch("/api/personas"); const d = await r.json();
+  $("#persona").innerHTML = d.personas.map(p => `<option value="${esc(p.id)}">${esc(p.name)}（${p.age} 歲，${esc(p.occupation)}）</option>`).join("");
+  state.pid = (d.personas.find(p => p.id === "student_chen") || d.personas[0]).id;
+  $("#persona").value = state.pid;
+  $("#chips").innerHTML = d.examples.map(e => `<button class="chip">${esc(e)}</button>`).join("");
+  $("#chips").querySelectorAll(".chip").forEach(b => b.onclick = () => { $("#q").value = b.textContent; ask(); });
+  await load(); setTimeout(() => $("#sheet").classList.add("open"), 500);
+}
+async function load(){
+  $("#explain").textContent = "計算中…";
+  const u = `/api/checkup?pid=${encodeURIComponent(state.pid)}&mode=${state.mode}&q=${encodeURIComponent(state.q)}`;
+  let d;
+  try { const r = await fetch(u); d = await r.json(); if (d.error) throw new Error(d.error); }
+  catch(e){ $("#explain").innerHTML = `<span class="err">載入失敗：${esc(e.message)}</span>`; return; }
+  render(d);
+}
+function render(d){
+  $("#hi").textContent = `早安，${d.persona.name}`;
+  $("#total").textContent = `NT$ ${fmt(d.total_twd)}`;
+  const c = 2 * Math.PI * 36, frac = d.score / 100;
+  const col = d.score >= 80 ? "var(--green)" : d.score >= 60 ? "var(--yellow)" : "var(--red)";
+  $("#arc").setAttribute("stroke-dasharray", `${c * frac} ${c}`); $("#arc").setAttribute("stroke", col);
+  $("#scoreTxt").textContent = d.score;
+  $("#label").textContent = `${d.label}`; $("#profile").textContent = `風險屬性：${d.profile}｜滿分 100`;
+  $("#comps").innerHTML = d.components.map(x => `<li><span><i class="dot ${x.light}"></i>${esc(x.name)}</span><span class="v">${esc(x.value)}<br><small>${esc(x.target)}</small></span></li>`).join("");
+  $("#todos").innerHTML = d.todos.map((t, i) => `<div class="todo" data-i="${i}"><label><input type="checkbox"><span>${esc(t.title)}</span></label>
+     <div class="d">${esc(t.detail)}<button class="why">為什麼？</button></div><span class="tag">${esc(t.tag)}</span><div class="why-t">${esc(t.why)}</div></div>`).join("")
+     || `<div class="todo"><span>目前沒有需要處理的事項 👍</span></div>`;
+  $("#todos").querySelectorAll(".todo").forEach(el => {
+    const cb = el.querySelector("input"); if (cb) cb.onchange = () => el.classList.toggle("done", cb.checked);
+    const w = el.querySelector(".why"); if (w) w.onclick = () => el.classList.toggle("show");
+  });
+  $("#explain").textContent = d.explanation.text;
+  const srcTxt = d.explanation.source === "llm" ? (d.flow.mode === "hybrid" ? "由雲端模型撰寫，已通過合規檢查" : "由地端模型撰寫，已通過合規檢查") : "由確定性模板產生（未設定或未使用模型）";
+  $("#src").textContent = srcTxt;
+  $("#understood").textContent = d.whatif ? `系統理解：${d.whatif.understood}（${d.whatif.parser === "llm" ? "模型解析" : "地端規則解析"}）` : "";
+  $("#disc").textContent = `此建議由 AI 輔助產生。${d.disclaimer} 你也可以選擇不使用 AI 建議，改由理專服務。`;
+  // flow panel
+  const f = d.flow;
+  $("#steps").innerHTML = f.local_steps.map(s => `<span class="step">${esc(s)}</span>`).join("");
+  [...document.querySelectorAll(".step")].forEach((el, i) => setTimeout(() => el.classList.add("lit"), 90 * i));
+  $("#ms").textContent = f.local_ms; $("#keep").textContent = f.local_only_fields.join("、");
+  $("#cloudLane").classList.toggle("off", f.mode !== "hybrid");
+  $("#cloudProv").innerHTML = f.mode === "hybrid"
+    ? `模型：<b>${esc(f.cloud_provider)}</b>` : `全地端模式：不呼叫雲端（地端模型：${esc(f.local_model)}）`;
+  $("#sSteps").textContent = f.local_steps.length;
+  $("#sBytes").textContent = f.mode === "hybrid" ? fmt(f.would_send_bytes) : "0";
+  const passed = d.compliance.filter(x => x.status !== "fail").length;
+  $("#sChecks").textContent = `${passed}/${d.compliance.length}`;
+  $("#payload").textContent = f.mode === "hybrid" ? (f.would_send + (f.cloud_ready ? "" : "\n\n（目前未設定雲端 API key：這是「會送出」的內容，實際改用模板）")) : "全地端模式：沒有任何資料離開地端。";
+  $("#checks").innerHTML = d.compliance.map(x => `<tr><td>${x.status === "pass" ? "✅" : x.status === "warn" ? "⚠️" : "❌"}</td><td>${esc(x.id)} ${esc(x.name)}</td><td>${esc(x.detail)}</td></tr>`).join("");
+  $("#logOk").textContent = f.log_ok ? `驗證通過 · ${f.log_n} 筆` : "驗證失敗";
+  $("#logOk").className = "pill " + (f.log_ok ? "ok" : "bad");
+  $("#log").innerHTML = f.egress_tail.length ? f.egress_tail.slice().reverse().map(e => `<tr><td>${esc(e.ts.slice(11))}</td><td>${esc(e.task)}</td><td class="mono">${e.bytes}</td><td>${e.redactions}</td><td class="mono">${esc(e.payload_sha256)}</td></tr>`).join("")
+    : `<tr><td colspan="5">尚無外送紀錄（未設定雲端模型，或使用全地端模式）</td></tr>`;
+}
+function ask(){ state.q = $("#q").value.trim(); load(); }
+$("#go").onclick = ask;
+$("#q").addEventListener("keydown", e => { if (e.key === "Enter") ask(); });
+$("#persona").onchange = e => { state.pid = e.target.value; state.q = ""; $("#q").value = ""; load(); };
+document.querySelectorAll("#mode button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#mode button").forEach(x => x.classList.toggle("on", x === b)); state.mode = b.dataset.m; load(); });
+$("#close").onclick = () => { $("#sheet").classList.remove("open"); $("#reopen").style.display = "block"; };
+$("#reopen").onclick = () => { $("#sheet").classList.add("open"); $("#reopen").style.display = "none"; };
+init();
+</script>
+</body>
+</html>

@@ -11,7 +11,7 @@ CODES = {"0050", "00878", "00646", "00662", "00679B", "00720B", "00635U", "2330"
 
 @pytest.fixture(autouse=True)
 def no_llm(monkeypatch):
-    monkeypatch.setattr(llm, "available", lambda: False)
+    monkeypatch.setattr(llm, "available", lambda *a, **k: False)
 
 
 @pytest.mark.parametrize("pid", PIDS)
@@ -62,13 +62,13 @@ def test_llm_retry_then_pass(monkeypatch):
     def fake(system, user, **k):
         calls.append(user)
         return "保證穩賺" if len(calls) == 1 else "波動從 18.5% 降到 7.9%。"
-    monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(llm, "available", lambda *a, **k: True)
     monkeypatch.setattr(llm, "chat", fake)
     p = run("xiaoming")
     assert p.explanation_source == "llm" and len(calls) == 2 and "退回" in calls[1]
 
 
 def test_llm_failure_falls_back(monkeypatch):
-    monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(llm, "available", lambda *a, **k: True)
     monkeypatch.setattr(llm, "chat", lambda *a, **k: (_ for _ in ()).throw(TimeoutError()))
     assert run("xiaoming").explanation_source == "template"

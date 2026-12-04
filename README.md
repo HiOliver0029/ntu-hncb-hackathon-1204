@@ -8,14 +8,34 @@
 **核心設計：LLM 只負責「理解」與「解釋」，所有數字由確定性模組計算。**
 LLM 產生的說明會經過合規檢查（禁用語、數字是否與計算結果一致、是否推薦池外個股），沒通過就退回重寫，再不行改用模板。
 
-## 執行 Demo
+## 主打：配置健檢小視窗（給小額／年輕用戶）
+
+```bash
+python api.py      # 只用標準函式庫起伺服器 → http://localhost:8000
+```
+
+登入銀行 App 後彈出健檢：**分數 + 5 個紅黃綠燈 + 今天可以做的 3 件事（附「為什麼？」）+ 一句話 What-if**。
+右側即時顯示資料流：哪些在地端算、什麼送上雲、送了幾個位元組、外送紀錄的 hash chain 是否完整。
+
+### 地端 × 雲端混合架構
+
+| 層 | 做什麼 | 為什麼放這裡 |
+|---|---|---|
+| ① 地端（確定性程式） | 帳戶彙整、最佳化、壓力測試、合規、健檢評分、to-do 排序 | 數字必須可重現、可稽核，不能交給模型 |
+| ② 隱私閘道 `copilot/gateway.py` | 姓名→代號、金額取整到萬、遮罩身分證/手機/帳號/Email、個股→[個股]、外送寫入 hash chain | 個資不出地端；外送可事後稽核、竄改可偵測 |
+| ③ 雲端語言模型 | 把結果寫成白話；地端規則看不懂的句子才抽參數 | 只做語言工作，輸出再過合規檢查，不過就重寫或改用模板 |
+
+- **全地端模式**：畫面右上角切換，0 位元組外送；設定 `OLLAMA_MODEL` 可用地端模型寫說明，沒設定就用模板。
+- **雲端模型（選用）**：`.env` 填 `ANTHROPIC_API_KEY` 或 `OPENAI_API_KEY`。
+
+## 執行分析後台（Streamlit）
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env          # 選用：填入 LLM API key；不填也能跑
 streamlit run app.py
-python -m pytest -q tests     # 57 個測試
+python -m pytest -q tests     # 62 個測試
 ```
 
 ## 架構
@@ -39,7 +59,9 @@ Mock 開放金融資料 ─▶ DataAgent（彙整、預備金、集中度）
 
 | 目錄 | 內容 |
 |------|------|
-| `app.py` | Streamlit 介面：資產總覽、風險問卷、配置建議、What-if、決策軌跡 |
+| `api.py`、`static/widget.html` | 健檢小視窗與資料流視覺化（標準函式庫 HTTP + 原生 JS，無外部 CDN） |
+| `copilot/gateway.py`、`copilot/checkup.py` | 隱私閘道與外送紀錄；健檢評分與 to-do |
+| `app.py` | Streamlit 分析後台：資產總覽、風險問卷、配置建議、What-if、決策軌跡 |
 | `copilot/` | pipeline、what-if 解析、合規檢查、說明生成、LLM 呼叫層（Anthropic / OpenAI / Bedrock，純 HTTP） |
 | `tools/` | 市場資料、風險指標、最佳化、mock 帳戶 |
 

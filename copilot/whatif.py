@@ -9,7 +9,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, ValidationError
 
-from . import llm
+from . import gateway, llm
 
 Kind = Literal["goal", "profile", "stress", "contribution", "unknown"]
 
@@ -91,24 +91,33 @@ def parse_rules(text: str) -> WhatIf:
         return WhatIf(kind="contribution", monthly_twd=_amount(t), label=t)
     if any(k in t for k in ("買", "換", "車", "房", "頭期", "學費", "婚", "旅", "支出", "要用", "裝潢", "出國", "留學", "小孩")):
         amt = _amount(re.sub(r"\d+\s*(年|個?月)", "", t))
+        if amt is None:  # 沒有金額 → 交給模型或請使用者補充
+            return WhatIf(kind="unknown", label=t)
         return WhatIf(kind="goal", amount_twd=amt, months=_months(t) or 12, label=t)
     return WhatIf(kind="unknown", label=t)
 
 
-def parse(text: str, use_llm: bool = True) -> tuple[WhatIf, dict]:
-    """回傳 (WhatIf, trace)。LLM 抽取失敗或驗證不過 → 規則式。"""
-    trace: dict = {"input": text}
-    if use_llm and llm.available():
-        try:
-            raw = llm.chat(_SYSTEM, text, max_tokens=200, temperature=0)
-            trace["llm_raw"] = raw
-            w = WhatIf(**{k: v for k, v in llm.extract_json(raw).items() if k in WhatIf.model_fields}, label=text)
-            if w.kind == "goal" and (w.amount_twd is None or w.months is None):
-                raise ValueError("goal 缺少金額或月數")
-            trace["parser"] = "llm"
-            return w, trace
-        except (Exception, ValidationError) as e:  # noqa: BLE001
-            trace["llm_error"] = f"{type(e).__name__}: {e}"[:300]
+def parse(text: str, use_llm: bool = True, target: str = "cloud") -> tuple[WhatIf, dict]:
+    """地端優先：先用規則式解析；看不懂才把「遮罩後」的句子送模型抽參數，結果再經 pydantic 驗證。"""
+    trace: dict = {"input_len": len(text)}
+    text, hits = gateway.redact_text(text)  # 地端先遮罩個資，規則式與模型都只看遮罩後的句子
+    if hits:
+        trace["local_redactions"] = hits
     w = parse_rules(text)
-    trace["parser"] = "rules"
-    return w, trace
+    if w.kind != "unknown" or not (use_llm and llm.available(target)):
+        trace["parser"] = "rules"
+        return w, trace
+    safe = text
+    trace.update({"sent": safe, "redactions": hits, "target": target})
+    try:
+        raw = gateway.call("parse", _SYSTEM, safe, target=target, redactions=hits, max_tokens=200, temperature=0)
+        trace["llm_raw"] = raw
+        w = WhatIf(**{k: v for k, v in llm.extract_json(raw).items() if k in WhatIf.model_fields}, label=text)
+        if w.kind == "goal" and (w.amount_twd is None or w.months is None):
+            raise ValueError("goal 缺少金額或月數")
+        trace["parser"] = "llm"
+        return w, trace
+    except (Exception, ValidationError) as e:  # noqa: BLE001
+        trace["llm_error"] = f"{type(e).__name__}: {e}"[:300]
+        trace["parser"] = "rules"
+        return parse_rules(text), trace
