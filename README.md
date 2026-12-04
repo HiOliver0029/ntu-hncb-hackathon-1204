@@ -1,4 +1,51 @@
-# alloc-copilot：跨帳戶資產配置 Copilot（雛形 v0.1）
+# AlloCopilot：跨帳戶資產配置 Copilot
+
+> NTU × 華南金融科技黑客松 2026｜Track 3：Open Finance × AI
+
+把分散在多家銀行、券商、保單的資產彙整起來，依風險屬性給出可解釋、可追溯、通過合規檢查的配置建議，
+並能用一句話做 What-if（買車、股災、改風險屬性、定期定額）。
+
+**核心設計：LLM 只負責「理解」與「解釋」，所有數字由確定性模組計算。**
+LLM 產生的說明會經過合規檢查（禁用語、數字是否與計算結果一致、是否推薦池外個股），沒通過就退回重寫，再不行改用模板。
+
+## 執行 Demo
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env          # 選用：填入 LLM API key；不填也能跑
+streamlit run app.py
+python -m pytest -q tests     # 57 個測試
+```
+
+## 架構
+
+```
+Mock 開放金融資料 ─▶ DataAgent（彙整、預備金、集中度）
+                      │
+問卷 ───────────────▶ Profiler（保守 / 穩健 / 積極 → 限制條件）
+                      │
+一句話 What-if ─LLM─▶ 結構化參數（pydantic 驗證；失敗改用規則式）
+                      │
+                      ▼
+               Optimizer（BL 均衡報酬 + LW 共變異數 + MV）─▶ 再平衡、壓力測試、蒙地卡羅
+                      │
+                      ▼
+               Compliance（適合度、單一上限、預備金、換手揭露、目標資金）
+                      │
+                      ▼
+               Explainer（LLM 只看 facts）─▶ 文字合規 ─不過─▶ 重寫 1 次 ─▶ 模板
+```
+
+| 目錄 | 內容 |
+|------|------|
+| `app.py` | Streamlit 介面：資產總覽、風險問卷、配置建議、What-if、決策軌跡 |
+| `copilot/` | pipeline、what-if 解析、合規檢查、說明生成、LLM 呼叫層（Anthropic / OpenAI / Bedrock，純 HTTP） |
+| `tools/` | 市場資料、風險指標、最佳化、mock 帳戶 |
+
+---
+
+# 計算核心與驗證（賽前技術驗證 v0.1）
 
 這是題目 A 的**確定性計算核心**和驗證工具，還不包含 LLM agent 和 UI。
 設計原則：LLM 不碰任何數字，只負責選 profile、提出 what-if 參數和解釋結果。
